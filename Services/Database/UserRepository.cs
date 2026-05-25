@@ -1,4 +1,5 @@
 using System.Data;
+using API.Exceptions.Custom;
 using API.Models.Entities;
 using API.Services.Connection;
 using Dapper;
@@ -14,12 +15,15 @@ namespace API.Services.Database
             connection = connectionService.GetConnection();
         }
         private static string AppendUserQuery()=>
-            "INSERT INTO users (name,password_hash,email,refresh_tokens_id) VALUES (@Name, @PasswordHash, @Email, @RefreshTokensId) RETURNING id";
+            "INSERT INTO users (name,password_hash,email,refresh_tokens_id) VALUES (@Name, @PasswordHash, @Email, @RefreshTokensId) ON CONFLICT (email) DO NOTHING RETURNING id";
         public async Task AppendUser(User user)
         {
             var query = AppendUserQuery();
-            int id = await connection.QueryFirstAsync<int>(query, user);
-            user.Id = id;
+            int? id = await connection.QueryFirstOrDefaultAsync<int?>(query, user);
+            if(id is null)
+                throw new UserWithTheSameEmailExistException("Пользователь с таким Email уже существует");
+            else
+                user.Id = id!.Value;
         }
 
         private static string GetUserByIdQuery()=>
@@ -37,12 +41,10 @@ namespace API.Services.Database
         {
             var query = GetUserByEmailAndPasswordQuery();
             var user = await connection.QueryFirstOrDefaultAsync<User>(query, new {Email = email});
-            Console.WriteLine(user.PasswordHash);
 
             if(user is null||!BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
-            {
-                return null;
-            }
+                throw new UserNotExistException("Неверные учетные данные");
+            
             return user;
         }
 
