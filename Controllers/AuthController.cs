@@ -1,5 +1,6 @@
 using API.Models.Commands;
 using API.Services.Handlers;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
@@ -27,12 +28,15 @@ namespace API.Controllers
             HttpContext.Response.Cookies.Append("RefreshToken", tokenPair.RefreshToken);
             return Results.Ok(tokenPair.AccessToken);
         }
+
+        [Authorize]
         [HttpPost("logout")]
         public async Task<IResult> Logout()
         {
             await authHandler.Logout(HttpContext);
             return Results.Ok();
         }
+
         [HttpPost("tokens/update")]
         public async Task<IResult> UpdateToken()
         {

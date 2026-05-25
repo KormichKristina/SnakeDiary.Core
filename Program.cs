@@ -1,3 +1,4 @@
+using API.Exceptions.Handlers;
 using API.Models.Commands;
 using API.Services.Auth;
 using API.Services.Background;
@@ -15,6 +16,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddExceptionHandler<CustomExceptionHandler>();
+builder.Services.AddProblemDetails();
 builder.Services.AddHostedService<GenderInitializeService>();
 builder.Services.AddTransient<IConnectionService<NpgsqlConnection>, NpgsqlConnectionService>();
 builder.Services.AddTransient<IGenderRepository, GenderRepository>();
@@ -70,6 +73,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseExceptionHandler();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
